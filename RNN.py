@@ -30,7 +30,7 @@ class RNN(nn.Module):
         nn.init.kaiming_normal_(self.h_lin.weight)
         nn.init.kaiming_normal_(self.full.weight)
         nn.init.zeros_(self.full.bias)
-    
+        
     def forward(self, x, hidden = None):
         B,T, H = x.shape
         if hidden is None:
@@ -93,11 +93,11 @@ class RNN(nn.Module):
 
 
 # ===================================================================
-# 2. 검증을 위한 가상 데이터 및 파라미터 설정
+# 2. 검증을 위한 가상 데이터 및 파라미터 설정   
 # ===================================================================
 # 하이퍼파라미터
 BATCH_SIZE = 32
-SEQ_LENGTH = 10  # 10개의 타임스텝을 가진 시퀀스
+SEQ_LENGTH = 50  # 10개의 타임스텝을 가진 시퀀스
 INPUT_DIM = 5    # 각 타임스텝의 입력은 5차원 벡터
 HIDDEN_DIM = 64
 OUTPUT_DIM = 2   # 최종 출력은 2차원 (분류 문제 가정)
