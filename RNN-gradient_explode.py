@@ -23,7 +23,7 @@ class RNN(nn.Module):
         nn.init.kaiming_normal_(self.full.weight)
         nn.init.zeros_(self.full.bias)
     
-    # --- 기울기 폭주를 유발하기 위한 가중치 초기화 메서드 --- #
+    #기울기 폭주를 유발하기 위해 가중치 초기화
     def init_param_explode(self):
         """순환 가중치(W_hh)를 -3.0 ~ 3.0 사이의 큰 값으로 초기화합니다."""
         print("순환 가중치(W_hh)를 -3.0에서 3.0 사이의 값으로 크게 초기화합니다.")
@@ -104,11 +104,34 @@ OUTPUT_DIM = 2
 LEARNING_RATE = 0.001
 EPOCHS = 50
 
+# 가상 데이터 생성 (Dummy Data)
+# x_dummy: RNN에 입력될 시계열 데이터
+# Shape: (Batch Size, Sequence Length, Input Dim) -> 예: (32, 10, 5)
+# 랜덤한 값으로 채워진 텐서를 생성합니다.
 x_dummy = torch.randn(BATCH_SIZE, SEQ_LENGTH, INPUT_DIM)
+
+# y_dummy: 모델이 예측해야 할 정답 레이블 (초기화)
+# Shape: (Batch Size, Sequence Length, Output Dim) -> 예: (32, 10, 2)
 y_dummy = torch.zeros(BATCH_SIZE, SEQ_LENGTH, OUTPUT_DIM)
-for i in range(BATCH_SIZE):
-    for t in range(SEQ_LENGTH):
-        y_dummy[i, t, :] = torch.tensor([1.0, 0.0]) if torch.sum(x_dummy[i, t, :]) > 0 else torch.tensor([0.0, 1.0])
+
+# 데이터 라벨링 로직 시작
+for i in range(BATCH_SIZE): 
+    # [중요] 각 배치(샘플)가 시작될 때마다 누적 합계를 0으로 리셋합니다.
+    # 이는 RNN의 Hidden State가 시퀀스 시작 시 초기화되는 것과 같은 원리입니다.
+    cumulative_sum = 0 
+    
+    for t in range(SEQ_LENGTH): 
+        # [핵심 로직] 현재 시점(t)의 입력 벡터 합을 '과거의 누적 값'에 더합니다.
+        # 즉, 현재의 정답을 알기 위해서는 과거의 데이터(cumulative_sum)를 기억하고 있어야 합니다.
+        cumulative_sum += torch.sum(x_dummy[i, t, :]) 
+
+        # 라벨링: 원-핫 인코딩 (One-hot Encoding) 방식 사용
+        if cumulative_sum > 0:
+            # 누적 합이 양수일 경우: 첫 번째 클래스([1, 0])로 정답 설정
+            y_dummy[i, t, :] = torch.tensor([1.0, 0.0])
+        else:
+            # 누적 합이 음수일 경우: 두 번째 클래스([0, 1])로 정답 설정
+            y_dummy[i, t, :] = torch.tensor([0.0, 1.0])
 
 # ===================================================================
 # 3. 모델 생성 및 학습 루프

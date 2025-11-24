@@ -105,17 +105,32 @@ LEARNING_RATE = 0.001
 EPOCHS = 100
 
 # 가상 데이터 생성 (Dummy Data)
-# 입력 데이터: (32, 10, 5) 크기의 랜덤 텐서
+# x_dummy: RNN에 입력될 시계열 데이터
+# Shape: (Batch Size, Sequence Length, Input Dim) -> 예: (32, 10, 5)
+# 랜덤한 값으로 채워진 텐서를 생성합니다.
 x_dummy = torch.randn(BATCH_SIZE, SEQ_LENGTH, INPUT_DIM)
 
-# 정답 데이터: 입력 시퀀스의 합계가 양수이면 [1, 0], 음수이면 [0, 1]로 분류
-# 간단한 패턴을 주어 모델이 학습할 수 있는지 확인하기 위함
+# y_dummy: 모델이 예측해야 할 정답 레이블 (초기화)
+# Shape: (Batch Size, Sequence Length, Output Dim) -> 예: (32, 10, 2)
 y_dummy = torch.zeros(BATCH_SIZE, SEQ_LENGTH, OUTPUT_DIM)
-for i in range(BATCH_SIZE):
-    for t in range(SEQ_LENGTH):
-        if torch.sum(x_dummy[i, t, :]) > 0:
+
+# 데이터 라벨링 로직 시작
+for i in range(BATCH_SIZE): 
+    # [중요] 각 배치(샘플)가 시작될 때마다 누적 합계를 0으로 리셋합니다.
+    # 이는 RNN의 Hidden State가 시퀀스 시작 시 초기화되는 것과 같은 원리입니다.
+    cumulative_sum = 0 
+    
+    for t in range(SEQ_LENGTH): 
+        # [핵심 로직] 현재 시점(t)의 입력 벡터 합을 '과거의 누적 값'에 더합니다.
+        # 즉, 현재의 정답을 알기 위해서는 과거의 데이터(cumulative_sum)를 기억하고 있어야 합니다.
+        cumulative_sum += torch.sum(x_dummy[i, t, :]) 
+
+        # 라벨링: 원-핫 인코딩 (One-hot Encoding) 방식 사용
+        if cumulative_sum > 0:
+            # 누적 합이 양수일 경우: 첫 번째 클래스([1, 0])로 정답 설정
             y_dummy[i, t, :] = torch.tensor([1.0, 0.0])
         else:
+            # 누적 합이 음수일 경우: 두 번째 클래스([0, 1])로 정답 설정
             y_dummy[i, t, :] = torch.tensor([0.0, 1.0])
 
 # ===================================================================
