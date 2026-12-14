@@ -65,15 +65,14 @@ loss = nn.CrossEntropyLoss()
 optm = optim.Adam(M.parameters(), lr=1e-3)
 
 print("start training")
-M.init_param()
 M.train()
 EPOCHS, print_every = 10, 1
 for epoch in range(EPOCHS):
-    loss_val_sum  = 0
+    loss_val_sum = 0.0
     for batch_in, batch_out in train_iter:
         #FORWARD
-        y_pred = M.forward(batch_in.view(-1, 28*28).to(device))
-        loss_out = loss(y_pred,batch_out.to(device))
+        y_pred = M(batch_in.view(-1, 28*28).to(device))
+        loss_out = loss(y_pred, batch_out.to(device))
 
         #BACKWARD
         optm.zero_grad()
@@ -81,10 +80,10 @@ for epoch in range(EPOCHS):
         optm.step()
 
         #loss
-        loss_val_sum += loss_out
-    loss_val_avg = loss_val_sum/len(train_iter)
-    if((epoch%print_every)==0) or (epoch==(EPOCHS - 1)):
+        loss_val_sum += loss_out.item()
+    loss_val_avg = loss_val_sum / len(train_iter)
+    if ((epoch % print_every) == 0) or (epoch == (EPOCHS - 1)):
         train_accr = evaluate(M, train_iter, device)
         test_accr = evaluate(M, test_iter, device)
-        print("epoch:[%d] loss: [%.3f] train_accr: [%.3f] test_accr: [%.3f]."%(epoch, loss_val_avg, train_accr, test_accr))
-        print("Done")
+        print("epoch:[%d] loss: [%.3f] train_accr: [%.3f] test_accr: [%.3f]." % (epoch, loss_val_avg, train_accr, test_accr))
+print("Done")
